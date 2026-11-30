@@ -24,7 +24,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -136,7 +135,7 @@ class CreateStockMovementUseCaseTest {
     }
 
     @Test
-    void rollsBackForCheckedExceptionsAsWellAsRuntimeExceptions() throws NoSuchMethodException {
+    void marksAllExceptionsForRollback() throws NoSuchMethodException {
         Transactional transactional = CreateStockMovementUseCase.class
                 .getMethod("create", CreateStockMovementRequest.class, UserEntity.class)
                 .getAnnotation(Transactional.class);

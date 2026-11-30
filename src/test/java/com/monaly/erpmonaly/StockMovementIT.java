@@ -16,8 +16,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -95,6 +97,7 @@ class StockMovementIT {
     }
 
     @Test
+    @Transactional
     void persistsBalanceAndAppendsMovementHistoryForEachOperation() throws Exception {
         createStockMovementUseCase.create(request("entry", 10, "Initial receipt"), user);
         createStockMovementUseCase.create(request("exit", 3, "Customer sale"), user);
@@ -129,10 +132,30 @@ class StockMovementIT {
                 "entry", 5, null, productId
         );
 
-        assertThrows(RuntimeException.class, () -> createStockMovementUseCase.create(request, user));
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> createStockMovementUseCase.create(request, user)
+        );
 
         assertEquals(0, stockRepository.count());
         assertEquals(0, stockMovementRepository.count());
+    }
+
+    @Test
+    void databaseRejectsUnsupportedTypesAndInvalidQuantities() {
+        assertDatabaseRejectsMovement("unknown", 1);
+        assertDatabaseRejectsMovement("entry", 0);
+        assertDatabaseRejectsMovement("exit", 0);
+        assertDatabaseRejectsMovement("adjustment", -1);
+    }
+
+    private void assertDatabaseRejectsMovement(String type, int quantity) {
+        StockMovementEntity movement = new StockMovementEntity(
+                UUID.randomUUID(), companyId, productId, user.getId(), type, quantity,
+                "Validation", OffsetDateTime.now()
+        );
+
+        assertThrows(DataIntegrityViolationException.class, () -> stockMovementRepository.saveAndFlush(movement));
     }
 
     private boolean hasFields(StockMovementEntity movement, String type, int quantity, String reason) {
