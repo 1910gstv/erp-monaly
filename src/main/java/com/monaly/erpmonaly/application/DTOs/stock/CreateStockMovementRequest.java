@@ -6,12 +6,26 @@ import java.util.UUID;
 
 public record CreateStockMovementRequest(
         @NotBlank
-        @Size(max = 150)
+        @Pattern(regexp = "entry|exit|adjustment")
         String type,
         @NotNull
-        int quantity,
+        @Positive
+        Integer quantity,
         @NotBlank
         String reason,
         @NotNull
         UUID productId
-){}
+) {
+    @AssertTrue(message = "Entry e exit devem ter quantidade maior que zero.")
+    public boolean isQuantityValidForType() {
+        if (type == null || quantity == null) {
+            return true;
+        }
+
+        return switch (type) {
+            case "entry", "exit" -> quantity > 0;
+            case "adjustment" -> quantity >= 0;
+            default -> true;
+        };
+    }
+}
