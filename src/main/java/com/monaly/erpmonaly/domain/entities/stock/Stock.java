@@ -75,20 +75,36 @@ public final class Stock {
         this.deletedAt = deletedAt;
     }
 
-    public void calculateNewStock(String type, int receivedQuantity) throws Exception {
-        this.quantity = 0;
-        if(Objects.equals(type, "entry") && receivedQuantity > 0){
-            this.quantity += receivedQuantity;
-        } else if (Objects.equals(type, "exit")) {
-            if(receivedQuantity > this.quantity){
-                throw new Exception("Não é possível retirar mais produto do que tem no estoque");
+    public void calculateNewStock(String type, int receivedQuantity){
+        if (type == null) {
+            throw new IllegalArgumentException("Tipo de movimentação é obrigatório");
+        }
+
+        switch (type) {
+            case "entry" -> {
+                if (receivedQuantity <= 0) {
+                    throw new IllegalArgumentException("Quantidade de entrada deve ser maior que zero");
+                }
+                this.quantity += receivedQuantity;
             }
-            this.quantity -= receivedQuantity;
-        } else if (Objects.equals(type, "adjustment")){
-            this.quantity = receivedQuantity;
+            case "exit" -> {
+                if (receivedQuantity <= 0) {
+                    throw new IllegalArgumentException("Quantidade de saída deve ser maior que zero");
+                }
+                if (receivedQuantity > this.quantity) {
+                    throw new IllegalStateException("Não é possível retirar mais produto do que tem no estoque");
+                }
+                this.quantity -= receivedQuantity;
+            }
+            case "adjustment" -> {
+                if (receivedQuantity < 0) {
+                    throw new IllegalArgumentException("Quantidade de ajuste não pode ser negativa");
+                }
+                this.quantity = receivedQuantity;
+            }
+            default -> throw new IllegalArgumentException("Tipo de movimentação inválido: " + type);
         }
 
         this.updatedAt = OffsetDateTime.now();
-
     };
 }

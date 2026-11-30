@@ -31,14 +31,55 @@ public class CreateStockMovementUseCase {
         this.productGateway = productGateway;
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public StockMovement create(CreateStockMovementRequest request, UserEntity userEntity) throws Exception {
         UUID companyId = userEntity.getCompanyId();
         UUID userId = userEntity.getId();
 
         Product findedProduct = productGateway.findByIdAndCompany(request.productId(), companyId);
-        if(findedProduct == null){
+        if (findedProduct == null) {
             throw new EntityNotFoundException("Esse produto não existe nessa empresa");
+        }
+
+        Optional<Stock> existingStock = stockGateway.findByIdAndCompanyId(request.productId(), companyId);
+
+        if (existingStock.isPresent()) {
+            Stock findedStock = existingStock.get();
+            findedStock.calculateNewStock(request.type(), request.quantity());
+            StockEntity entity = new StockEntity(
+                    findedStock.getId(),
+                    findedStock.getCompanyId(),
+                    findedStock.getProductId(),
+                    findedStock.getQuantity(),
+                    findedStock.getCreatedAt(),
+                    findedStock.getUpdatedAt(),
+                    findedStock.getDeletedAt()
+            );
+            stockGateway.update(entity);
+        } else {
+            // Se não: criar linha de estoque
+            CreateStockDTO newStock = new CreateStockDTO(
+                    companyId,
+                    request.productId(),
+                    0,
+                    OffsetDateTime.now(),
+                    OffsetDateTime.now(),
+                    null
+            );
+            Stock createdStock = stockGateway.create(newStock);
+
+            createdStock.calculateNewStock(request.type(), request.quantity());
+
+            StockEntity entity = new StockEntity(
+                    createdStock.getId(),
+                    createdStock.getCompanyId(),
+                    createdStock.getProductId(),
+                    createdStock.getQuantity(),
+                    createdStock.getCreatedAt(),
+                    createdStock.getUpdatedAt(),
+                    createdStock.getDeletedAt()
+            );
+            stockGateway.update(entity);
         }
 
         CreateStockMovementDTO dto = new CreateStockMovementDTO(
@@ -51,39 +92,6 @@ public class CreateStockMovementUseCase {
                 OffsetDateTime.now()
         );
 
-        StockMovement createdMovement = null;
-        try {
-            Optional<Stock> existingStock = stockGateway.findByIdAndCompanyId(request.productId(), companyId);
-            if (existingStock.isPresent()) {
-                Stock findedStock = existingStock.get();
-                findedStock.calculateNewStock(request.type(), request.quantity());
-                StockEntity entity = new StockEntity(
-                        findedStock.getId(),
-                        findedStock.getCompanyId(),
-                        findedStock.getProductId(),
-                        findedStock.getQuantity(),
-                        findedStock.getCreatedAt(),
-                        findedStock.getUpdatedAt(),
-                        findedStock.getDeletedAt()
-                );
-                stockGateway.update(entity);
-            } else {
-                // Se não: criar linha de estoque
-                CreateStockDTO newStock = new CreateStockDTO(
-                        companyId,
-                        request.productId(),
-                        request.quantity(),
-                        OffsetDateTime.now(),
-                        OffsetDateTime.now(),
-                        null
-                );
-                stockGateway.create(newStock);
-            }
-            createdMovement = stockMovementGateway.create(dto);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-
-        return createdMovement;
+        return stockMovementGateway.create(dto);
     }
 }
