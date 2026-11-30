@@ -9,7 +9,7 @@ public record CreateStockMovementRequest(
         @Pattern(regexp = "entry|exit|adjustment")
         String type,
         @NotNull
-        @Positive
+        @PositiveOrZero
         Integer quantity,
         @NotBlank
         String reason,

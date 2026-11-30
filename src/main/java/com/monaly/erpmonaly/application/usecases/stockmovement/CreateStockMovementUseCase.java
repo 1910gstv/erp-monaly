@@ -43,21 +43,10 @@ public class CreateStockMovementUseCase {
 
         Optional<Stock> existingStock = stockGateway.findByIdAndCompanyId(request.productId(), companyId);
 
+        Stock stockToUpdate;
         if (existingStock.isPresent()) {
-            Stock findedStock = existingStock.get();
-            findedStock.calculateNewStock(request.type(), request.quantity());
-            StockEntity entity = new StockEntity(
-                    findedStock.getId(),
-                    findedStock.getCompanyId(),
-                    findedStock.getProductId(),
-                    findedStock.getQuantity(),
-                    findedStock.getCreatedAt(),
-                    findedStock.getUpdatedAt(),
-                    findedStock.getDeletedAt()
-            );
-            stockGateway.update(entity);
+            stockToUpdate = existingStock.get();
         } else {
-            // Se não: criar linha de estoque
             CreateStockDTO newStock = new CreateStockDTO(
                     companyId,
                     request.productId(),
@@ -66,21 +55,21 @@ public class CreateStockMovementUseCase {
                     OffsetDateTime.now(),
                     null
             );
-            Stock createdStock = stockGateway.create(newStock);
-
-            createdStock.calculateNewStock(request.type(), request.quantity());
-
-            StockEntity entity = new StockEntity(
-                    createdStock.getId(),
-                    createdStock.getCompanyId(),
-                    createdStock.getProductId(),
-                    createdStock.getQuantity(),
-                    createdStock.getCreatedAt(),
-                    createdStock.getUpdatedAt(),
-                    createdStock.getDeletedAt()
-            );
-            stockGateway.update(entity);
+            stockToUpdate = stockGateway.create(newStock);
         }
+
+        stockToUpdate.calculateNewStock(request.type(), request.quantity());
+
+        StockEntity entity = new StockEntity(
+                stockToUpdate.getId(),
+                stockToUpdate.getCompanyId(),
+                stockToUpdate.getProductId(),
+                stockToUpdate.getQuantity(),
+                stockToUpdate.getCreatedAt(),
+                stockToUpdate.getUpdatedAt(),
+                stockToUpdate.getDeletedAt()
+        );
+        stockGateway.update(entity);
 
         CreateStockMovementDTO dto = new CreateStockMovementDTO(
                 companyId,
