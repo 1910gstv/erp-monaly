@@ -390,6 +390,64 @@ Ordenado por valor provável para pequenos comércios. Reavaliar com usuários a
 - **Estimativa:** 8+ pontos
 - Pipeline, monitoramento, backups e infraestrutura gerenciada. Kubernetes e microsserviços são decisões posteriores, não requisitos do MVP.
 
+### P3 — Laboratório de IA aplicada
+
+#### MON-038 — Monaly AI — Assistente empresarial com ferramentas
+- **Prioridade:** P2 | **Estimativa:** 13 pontos
+- **Descrição:** permitir que o gestor faça perguntas sobre os dados da empresa em linguagem natural, usando um LLM integrado ao ERP por ferramentas controladas.
+- **Sequência sugerida:**
+  - Implementar um chat associado à empresa e ao usuário autenticado.
+  - Consultar dados já existentes no ERP, como vendas, estoque e produtos, por ferramentas explícitas.
+  - Retornar respostas estruturadas, com indicador de origem dos dados e possibilidade de mostrar o período consultado.
+  - Exigir confirmação humana para qualquer ação que altere dados financeiros ou operacionais.
+- **Aceite:**
+  - O assistente usa somente dados da empresa autenticada.
+  - A seleção de ferramentas é controlada por código e não permite acesso livre ao banco ou execução arbitrária de SQL.
+  - Consultas somente leitura são autorizadas somente para papéis com permissão correspondente.
+  - Toda chamada a ferramenta, resultado relevante e decisão de resposta ficam rastreáveis sem registrar conteúdo sensível desnecessário.
+  - Respostas demonstram fontes ou dados utilizados e informam limites quando a IA não puder confirmar uma informação.
+  - Testes cobrem isolamento entre empresas, permissões, falha do provedor e alucinação de uma entidade inexistente.
+  - Métricas mínimas de qualidade são definidas antes da liberação, incluindo precisão das respostas e taxa de negativações corretas.
+
+#### MON-039 — Monaly RAG — Consulta inteligente de documentos da empresa
+- **Prioridade:** P2 | **Estimativa:** 13 pontos
+- **Descrição:** permitir fazer perguntas sobre documentos privados da empresa, como contratos, políticas, manuais e notas fiscais, com respostas fundamentadas em fontes recuperadas.
+- **Sequência sugerida:**
+  - Criar cadastro e armazenamento seguro de documentos.
+  - Extrair texto, dividir em trechos e gerar embeddings.
+  - Persistir embeddings em banco vetorial ou solução compatível com PostgreSQL.
+  - Recuperar trechos relevantes, apresentar fontes e gerar a resposta por meio de LLM.
+- **Aceite:**
+  - Documentos e resultados de busca são isolados por empresa.
+  - Metadados da resposta identificam documento, trecho e versão utilizados.
+  - Upload valida tipo, tamanho e extensão; arquivos duplicados e versões seguem regra explícita.
+  - Busca é híbrida ou combina filtragem por metadados quando necessário para evitar recuperação irrelevante.
+  - Conteúdo de documentos não é enviado a provedores externos sem uma configuração explícita de privacidade e contrato de tratamento de dados.
+  - Existe avaliação offline com perguntas positivas, negativas e de outra empresa.
+  - Métricas registram recall da recuperação, precisão das respostas e quantidade de respostas sem fonte.
+
+#### MON-040 — Smart Inventory — Previsão inteligente de reposição
+- **Prioridade:** P2 | **Estimativa:** 13 pontos
+- **Descrição:** analisar histórico de vendas e movimentações para estimar demanda futura e sugerir reposição, antes de emitir qualquer recomendação automática de compra.
+- **Sequência sugerida:**
+  - Consolidar dados históricos por empresa e produto em uma janela temporal consistente.
+  - Criar features de tendência, média móvel, sazonalidade e frequência de vendas.
+  - Comparar pelo menos dois modelos ou estratégias antes de selecionar uma previsão.
+  - Exibir previsões com período, nível de confiança, método utilizado e explicação dos principais fatores.
+- **Aceite:**
+  - Produtos e cálculos são filtrados pela empresa autenticada.
+  - Séries muito curtas ou irregularmente registradas não recebem previsão sem uma advertência clara.
+  - O sistema registra parâmetros, período de treinamento, produtos avaliados e data da previsão.
+  - Avaliação usa divisão temporal e reporta MAE, RMSE e MAPE por produto ou categoria.
+  - A sugestão de compra é apenas uma recomendação: não cria pedido nem altera estoque automaticamente.
+  - O usuário pode comparar previsão, consumo real e erro após o período para avaliar o modelo.
+  - Testes cobrem dados insuficientes, valores negativos, produtos sem vendas e isolamento entre empresas.
+
+**Dependências e ordem recomendada:**
+1. MON-038 cria o padrão de integração segura com LLM e ferramentas.
+2. MON-039 amplia o assistente com conhecimento privado dos documentos.
+3. MON-040 introduz um serviço preditivo separado, quando necessário, e demonstra a combinação de dados estruturados com IA.
+
 ---
 
 ## 5. Fora do MVP

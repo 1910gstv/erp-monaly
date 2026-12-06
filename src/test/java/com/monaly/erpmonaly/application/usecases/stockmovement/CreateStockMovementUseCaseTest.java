@@ -36,7 +36,7 @@ class CreateStockMovementUseCaseTest {
     private final UUID productId = UUID.randomUUID();
     private final UUID userId = UUID.randomUUID();
     private final UserEntity user = new UserEntity(
-            userId, "Admin", "admin@monaly.com", "hashed", UserRole.ADMIN, companyId
+            userId, "Employee", "employee@monaly.com", "hashed", UserRole.USER, companyId
     );
 
     private StockGateway stockGateway;
@@ -84,6 +84,29 @@ class CreateStockMovementUseCaseTest {
 
         verify(stockGateway).update(any(StockEntity.class));
         verify(stockMovementGateway).create(any(CreateStockMovementDTO.class));
+    }
+
+    @Test
+    void increasesExistingBalanceWhenEmployeeRegistersEntry() throws Exception {
+        OffsetDateTime now = OffsetDateTime.now();
+        Stock existingStock = new Stock(UUID.randomUUID(), companyId, productId, 9, now, now, null);
+        when(stockGateway.findByIdAndCompanyId(productId, companyId)).thenReturn(Optional.of(existingStock));
+
+        useCase.create(request("entry", 6, "Purchase"), user);
+
+        verify(stockGateway, never()).create(any(CreateStockDTO.class));
+        verify(stockGateway).update(org.mockito.ArgumentMatchers.argThat(
+                entity -> entity.getQuantity() == 15 && entity.getCompanyId().equals(companyId)
+                        && entity.getProductId().equals(productId)
+        ));
+        verify(stockMovementGateway).create(org.mockito.ArgumentMatchers.argThat(
+                movement -> movement.companyId().equals(companyId)
+                        && movement.productId().equals(productId)
+                        && movement.userId().equals(userId)
+                        && movement.type().equals("entry")
+                        && movement.quantity() == 6
+                        && movement.reason().equals("Purchase")
+        ));
     }
 
     @Test

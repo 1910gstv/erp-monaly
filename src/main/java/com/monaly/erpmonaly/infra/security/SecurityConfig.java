@@ -31,7 +31,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT,"/companies/edit/me").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH,"/companies/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET,"/companies/list").hasRole("MASTER")
-                        .requestMatchers("/companies/**", "/users/**").authenticated()
+                        .requestMatchers("/companies/**", "/users/**", "/stock-movement/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(exception -> exception
