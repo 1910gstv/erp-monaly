@@ -7,6 +7,7 @@ import com.monaly.erpmonaly.infra.persistence.CompanyEntity;
 import com.monaly.erpmonaly.infra.persistence.CompanyRepository;
 import com.monaly.erpmonaly.infra.persistence.ProductEntity;
 import com.monaly.erpmonaly.infra.persistence.ProductRepository;
+import com.monaly.erpmonaly.infra.persistence.StockEntity;
 import com.monaly.erpmonaly.infra.persistence.StockMovementEntity;
 import com.monaly.erpmonaly.infra.persistence.StockMovementRepository;
 import com.monaly.erpmonaly.infra.persistence.StockRepository;
@@ -29,6 +30,12 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -127,6 +134,50 @@ class StockMovementIT {
     }
 
     @Test
+    void concurrentExitsCannotConsumeMoreThanAvailableStock() throws Exception {
+        OffsetDateTime now = OffsetDateTime.now();
+        UUID stockId = UUID.randomUUID();
+        stockRepository.saveAndFlush(new StockEntity(
+                stockId, companyId, productId, 1, now, now, null
+        ));
+
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        try {
+            Future<?> firstExit = submitConcurrentExit(executor, ready, start);
+            Future<?> secondExit = submitConcurrentExit(executor, ready, start);
+
+            assertTrue(ready.await(5, TimeUnit.SECONDS), "Both exit requests should be ready");
+            start.countDown();
+
+            int successfulExits = 0;
+            int rejectedExits = 0;
+            for (Future<?> exit : List.of(firstExit, secondExit)) {
+                try {
+                    exit.get(10, TimeUnit.SECONDS);
+                    successfulExits++;
+                } catch (ExecutionException exception) {
+                    if (exception.getCause() instanceof IllegalStateException) {
+                        rejectedExits++;
+                    } else {
+                        throw exception;
+                    }
+                }
+            }
+
+            assertEquals(1, successfulExits);
+            assertEquals(1, rejectedExits);
+            assertEquals(0, stockRepository.findById(stockId).orElseThrow().getQuantity());
+            assertEquals(1, stockMovementRepository.count());
+        } finally {
+            start.countDown();
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
     void rollsBackBalanceWhenMovementCannotBePersisted() {
         CreateStockMovementRequest request = new CreateStockMovementRequest(
                 "entry", 5, null, productId
@@ -166,6 +217,20 @@ class StockMovementIT {
 
     private CreateStockMovementRequest request(String type, int quantity, String reason) {
         return new CreateStockMovementRequest(type, quantity, reason, productId);
+    }
+
+    private Future<?> submitConcurrentExit(
+            ExecutorService executor,
+            CountDownLatch ready,
+            CountDownLatch start
+    ) {
+        return executor.submit(() -> {
+            ready.countDown();
+            if (!start.await(5, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Timed out waiting to start concurrent exit");
+            }
+            return createStockMovementUseCase.create(request("exit", 1, "Concurrent sale"), user);
+        });
     }
 
     private String taxId() {
