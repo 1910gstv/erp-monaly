@@ -7,6 +7,7 @@ import com.monaly.erpmonaly.infra.persistence.ProductEntity;
 import com.monaly.erpmonaly.infra.persistence.ProductRepository;
 import com.monaly.erpmonaly.infra.persistence.StockMovementEntity;
 import com.monaly.erpmonaly.infra.persistence.StockMovementRepository;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
@@ -47,5 +48,10 @@ public class StockMovementRepositoryGateway implements StockMovementGateway {
             movementSaved.getReason(),
             movementSaved.getCreatedAt()
         );
+    }
+
+    @Override
+    public Page<StockMovement> listByProductIdAndCompanyIdPageable() {
+        return null;
     }
 }

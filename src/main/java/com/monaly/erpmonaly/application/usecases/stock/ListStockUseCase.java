@@ -1,5 +1,6 @@
 package com.monaly.erpmonaly.application.usecases.stock;
 
+import com.monaly.erpmonaly.application.DTOs.stock.ListProductByIdFilter;
 import com.monaly.erpmonaly.application.DTOs.stock.StockWithMovementResponseDTO;
 import com.monaly.erpmonaly.domain.entities.stock.Stock;
 import com.monaly.erpmonaly.infra.persistence.UserEntity;
@@ -43,7 +44,11 @@ public class ListStockUseCase {
 
     // Listar estoque de um produto com - tabela stock + stock_movements
     // Filtrar por período e tipo
-    public StockWithMovementResponseDTO listByProduct(UserEntity userEntity, UUID productId, List<String> filters) {
+    public Page<StockWithMovementResponseDTO> listByProductId(UserEntity userEntity, UUID productId, ListProductByIdFilter filters) {
+        UUID companyId = userEntity.getCompanyId();
+
+        stockGateway.findByIdAndCompanyId(productId, companyId);
+        // stockMovementGateway
         return new StockWithMovementResponseDTO();
     }
 
