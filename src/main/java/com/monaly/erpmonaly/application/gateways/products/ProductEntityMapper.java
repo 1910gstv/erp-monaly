@@ -3,10 +3,6 @@ package com.monaly.erpmonaly.application.gateways.products;
 import com.monaly.erpmonaly.domain.entities.products.Product;
 import com.monaly.erpmonaly.infra.persistence.ProductEntity;
 
-import java.math.BigDecimal;
-import java.time.OffsetDateTime;
-import java.util.UUID;
-
 public class ProductEntityMapper {
     public ProductEntity toEntity(Product productDomainObj){
         return new ProductEntity(

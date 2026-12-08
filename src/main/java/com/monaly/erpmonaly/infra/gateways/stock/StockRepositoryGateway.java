@@ -1,12 +1,14 @@
 package com.monaly.erpmonaly.infra.gateways.stock;
 
 import com.monaly.erpmonaly.application.DTOs.stock.CreateStockDTO;
+import com.monaly.erpmonaly.application.gateways.stock.StockEntityMapper;
 import com.monaly.erpmonaly.application.gateways.stock.StockGateway;
 import com.monaly.erpmonaly.domain.entities.stock.Stock;
 import com.monaly.erpmonaly.infra.persistence.StockEntity;
 import com.monaly.erpmonaly.infra.persistence.StockRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
@@ -16,9 +18,11 @@ import java.util.UUID;
 @Repository
 public class StockRepositoryGateway implements StockGateway {
     private final StockRepository stockRepository;
+    private final StockEntityMapper stockEntityMapper;
 
-    public StockRepositoryGateway(StockRepository stockRepository) {
+    public StockRepositoryGateway(StockRepository stockRepository, StockEntityMapper stockEntityMapper) {
         this.stockRepository = stockRepository;
+        this.stockEntityMapper = stockEntityMapper;
     }
 
     @Override
@@ -62,8 +66,10 @@ public class StockRepositoryGateway implements StockGateway {
     }
 
     @Override
-    public Page<Stock> findAllByCompanyId(UUID companyId) {
-        return null;
+    public Page<Stock> findAllByCompanyId(UUID companyId, Pageable pageable) {
+        Page<StockEntity> stocks = stockRepository.findAllByCompanyId(companyId, pageable);
+
+        return stocks.map(stockEntityMapper::toDomain);
     }
 
     @Override
