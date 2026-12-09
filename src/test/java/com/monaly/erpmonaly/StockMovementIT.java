@@ -18,6 +18,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
@@ -178,6 +181,63 @@ class StockMovementIT {
     }
 
     @Test
+    void filtersAndPaginatesMovementsByCompanyTypeAndInclusiveDateRange() {
+        OffsetDateTime start = OffsetDateTime.parse("2026-01-10T00:00:00Z");
+        OffsetDateTime beforeStart = start.minusDays(1);
+        OffsetDateTime withinRange = start.plusDays(1);
+        OffsetDateTime end = start.plusDays(2);
+        OffsetDateTime afterEnd = start.plusDays(3);
+
+        UUID otherCompanyId = UUID.randomUUID();
+        OffsetDateTime now = OffsetDateTime.now();
+        companyRepository.saveAndFlush(new CompanyEntity(
+                otherCompanyId, "Other Stock Company", taxId(), now, now
+        ));
+
+        StockMovementEntity entryAtStart = movement(companyId, "entry", 5, start);
+        StockMovementEntity exitWithinRange = movement(companyId, "exit", 2, withinRange);
+        StockMovementEntity entryAtEnd = movement(companyId, "entry", 4, end);
+        StockMovementEntity entryBeforeStart = movement(companyId, "entry", 3, beforeStart);
+        StockMovementEntity entryAfterEnd = movement(companyId, "entry", 6, afterEnd);
+        StockMovementEntity entryForOtherCompany = movement(otherCompanyId, "entry", 7, withinRange);
+        stockMovementRepository.saveAllAndFlush(List.of(
+                entryAtStart,
+                exitWithinRange,
+                entryAtEnd,
+                entryBeforeStart,
+                entryAfterEnd,
+                entryForOtherCompany
+        ));
+
+        Page<StockMovementEntity> result = stockMovementRepository.findPageByProductIdAndCompanyId(
+                productId,
+                companyId,
+                PageRequest.of(0, 1, Sort.by(
+                        Sort.Order.desc("createdAt"),
+                        Sort.Order.desc("id")
+                )),
+                "entry",
+                start,
+                end
+        );
+
+        assertEquals(2, result.getTotalElements());
+        assertEquals(1, result.getNumberOfElements());
+        assertEquals(entryAtEnd.getId(), result.getContent().get(0).getId());
+
+        Page<StockMovementEntity> unfilteredResult = stockMovementRepository.findPageByProductIdAndCompanyId(
+                productId,
+                companyId,
+                PageRequest.of(0, 10),
+                null,
+                null,
+                null
+        );
+
+        assertEquals(5, unfilteredResult.getTotalElements());
+    }
+
+    @Test
     void rollsBackBalanceWhenMovementCannotBePersisted() {
         CreateStockMovementRequest request = new CreateStockMovementRequest(
                 "entry", 5, null, productId
@@ -213,6 +273,24 @@ class StockMovementIT {
         return type.equals(movement.getType())
                 && quantity == movement.getQuantity()
                 && reason.equals(movement.getReason());
+    }
+
+    private StockMovementEntity movement(
+            UUID movementCompanyId,
+            String type,
+            int quantity,
+            OffsetDateTime createdAt
+    ) {
+        return new StockMovementEntity(
+                UUID.randomUUID(),
+                movementCompanyId,
+                productId,
+                user.getId(),
+                type,
+                quantity,
+                "Test movement",
+                createdAt
+        );
     }
 
     private CreateStockMovementRequest request(String type, int quantity, String reason) {

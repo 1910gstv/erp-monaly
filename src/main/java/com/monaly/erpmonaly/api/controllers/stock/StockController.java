@@ -30,7 +30,7 @@ public class StockController {
     }
 
     @GetMapping("/list/{id}")
-    public Page<StockWithMovementResponseDTO> listStockByProductId(
+    public StockWithMovementResponseDTO listStockByProductId(
             @AuthenticationPrincipal UserEntity userEntity,
             @PathVariable UUID id,
             @RequestParam(required = false) String type,

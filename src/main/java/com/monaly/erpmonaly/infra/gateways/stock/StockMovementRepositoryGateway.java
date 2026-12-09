@@ -8,7 +8,9 @@ import com.monaly.erpmonaly.infra.persistence.ProductRepository;
 import com.monaly.erpmonaly.infra.persistence.StockMovementEntity;
 import com.monaly.erpmonaly.infra.persistence.StockMovementRepository;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -51,7 +53,21 @@ public class StockMovementRepositoryGateway implements StockMovementGateway {
     }
 
     @Override
-    public Page<StockMovement> listByProductIdAndCompanyIdPageable() {
-        return null;
+    @Transactional(readOnly = true)
+    public Page<StockMovement> listByProductIdAndCompanyIdPageable(UUID productId, UUID companyId, Pageable pageable, String type, OffsetDateTime initialDate, OffsetDateTime finalDate) {
+        Page<StockMovementEntity> movements = stockMovementRepository.findPageByProductIdAndCompanyId(
+                productId, companyId, pageable, type, initialDate, finalDate
+        );
+
+        return movements.map(entity -> new StockMovement(
+                entity.getId(),
+                entity.getCompanyId(),
+                entity.getProductId(),
+                entity.getUserId(),
+                entity.getType(),
+                entity.getQuantity(),
+                entity.getReason(),
+                entity.getCreatedAt()
+        ));
     }
 }
