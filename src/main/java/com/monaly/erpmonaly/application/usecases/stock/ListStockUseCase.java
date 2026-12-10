@@ -68,7 +68,10 @@ public class ListStockUseCase {
                 .stream()
                 .map(movement -> new StockWithMovementResponseDTO.MovementItem(
                         movement.getType(), // ou movement.getType() se já for String
-                        movement.getQuantity()
+                        movement.getQuantity(),
+                        movement.getPreviousBalance(),
+                        movement.getReason(),
+                        movement.getCreatedAt()
                 ))
                 .toList();
 

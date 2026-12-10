@@ -10,7 +10,10 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 @RestController
@@ -23,9 +26,12 @@ public class StockController {
     }
 
     @GetMapping("/list")
-    public Page<Stock> listByCompanyId(@AuthenticationPrincipal UserEntity userEntity) {
-        int page = 0;
-        int size = 10;
+    public Page<Stock> listByCompanyId(
+            @AuthenticationPrincipal UserEntity userEntity,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+
         return listStockUseCase.listAll(userEntity, page, size);
     }
 
@@ -34,13 +40,22 @@ public class StockController {
             @AuthenticationPrincipal UserEntity userEntity,
             @PathVariable UUID id,
             @RequestParam(required = false) String type,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) OffsetDateTime initialDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) OffsetDateTime finalDate,
-            @RequestParam int page,
-            @RequestParam int size
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate initialDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate finalDate,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
     ) {
+        ZoneOffset offset = ZoneOffset.of("-03:00");
 
-        var filter = new ListProductByIdFilter(type, initialDate, finalDate, page, size);
+        OffsetDateTime initialDateTime = initialDate != null
+                ? initialDate.atStartOfDay().atOffset(offset)
+                : null;
+
+        OffsetDateTime finalDateTime = finalDate != null
+                ? finalDate.plusDays(1).atStartOfDay().atOffset(offset).minusNanos(1)
+                : null;
+
+        var filter = new ListProductByIdFilter(type, initialDateTime, finalDateTime, page, size);
 
         return listStockUseCase.listByProductId(userEntity, id, filter);
     }

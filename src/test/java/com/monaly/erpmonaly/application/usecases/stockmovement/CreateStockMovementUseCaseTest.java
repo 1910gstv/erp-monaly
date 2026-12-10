@@ -69,7 +69,8 @@ class CreateStockMovementUseCaseTest {
         when(stockMovementGateway.create(any(CreateStockMovementDTO.class))).thenAnswer(invocation -> {
             CreateStockMovementDTO request = invocation.getArgument(0);
             return new StockMovement(UUID.randomUUID(), request.companyId(), request.productId(), request.userId(),
-                    request.type(), request.quantity(), request.reason(), request.createdAt());
+                    request.type(), request.quantity(), request.previousBalance(), request.reason(),
+                    request.createdAt());
         });
 
         StockMovement result = useCase.create(request("entry", 6, "Initial receipt"), user);
@@ -79,6 +80,7 @@ class CreateStockMovementUseCaseTest {
         assertEquals(userId, result.getUserId());
         assertEquals("entry", result.getType());
         assertEquals(6, result.getQuantity());
+        assertEquals(0, result.getPreviousBalance());
         assertEquals("Initial receipt", result.getReason());
         assertNotNull(result.getId());
 
@@ -105,6 +107,7 @@ class CreateStockMovementUseCaseTest {
                         && movement.userId().equals(userId)
                         && movement.type().equals("entry")
                         && movement.quantity() == 6
+                        && movement.previousBalance() == 9
                         && movement.reason().equals("Purchase")
         ));
     }
@@ -128,8 +131,30 @@ class CreateStockMovementUseCaseTest {
                         && movement.userId().equals(userId)
                         && movement.type().equals("exit")
                         && movement.quantity() == 4
+                        && movement.previousBalance() == 9
                         && movement.reason().equals("Damaged goods")
                         && movement.createdAt() != null
+        ));
+    }
+
+    @Test
+    void recordsBalanceBeforeAdjustment() throws Exception {
+        OffsetDateTime now = OffsetDateTime.now();
+        Stock existingStock = new Stock(UUID.randomUUID(), companyId, productId, 9, now, now, null);
+        when(stockGateway.findByIdAndCompanyId(productId, companyId)).thenReturn(Optional.of(existingStock));
+
+        useCase.create(request("adjustment", 4, "Inventory count"), user);
+
+        verify(stockGateway).update(org.mockito.ArgumentMatchers.argThat(
+                entity -> entity.getQuantity() == 4
+                        && entity.getCompanyId().equals(companyId)
+                        && entity.getProductId().equals(productId)
+        ));
+        verify(stockMovementGateway).create(org.mockito.ArgumentMatchers.argThat(
+                movement -> movement.type().equals("adjustment")
+                        && movement.quantity() == 4
+                        && movement.previousBalance() == 9
+                        && movement.reason().equals("Inventory count")
         ));
     }
 

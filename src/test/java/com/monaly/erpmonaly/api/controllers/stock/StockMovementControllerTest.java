@@ -66,7 +66,7 @@ class StockMovementControllerTest {
 
         StockMovement movement = new StockMovement(
                 UUID.randomUUID(), companyId, productId, employee.getId(),
-                "entry", 6, "Purchase", OffsetDateTime.now()
+                "entry", 6, 0, "Purchase", OffsetDateTime.now()
         );
         when(createStockMovementUseCase.create(
                 org.mockito.ArgumentMatchers.argThat(request ->
@@ -87,6 +87,7 @@ class StockMovementControllerTest {
                 .andExpect(jsonPath("$.userId").value(employee.getId().toString()))
                 .andExpect(jsonPath("$.type").value("entry"))
                 .andExpect(jsonPath("$.quantity").value(6))
+                .andExpect(jsonPath("$.previousBalance").value(0))
                 .andExpect(jsonPath("$.reason").value("Purchase"));
     }
 

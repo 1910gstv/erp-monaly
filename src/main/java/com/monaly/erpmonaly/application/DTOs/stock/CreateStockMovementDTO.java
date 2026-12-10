@@ -9,6 +9,7 @@ public record CreateStockMovementDTO(
         UUID userId,
         String type,
         int quantity,
+        int previousBalance,
         String reason,
         OffsetDateTime createdAt
 ){}

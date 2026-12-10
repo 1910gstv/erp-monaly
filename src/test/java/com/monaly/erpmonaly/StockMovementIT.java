@@ -119,13 +119,13 @@ class StockMovementIT {
         assertEquals(0, savedStock.getQuantity());
         assertEquals(3, movements.size());
         assertTrue(movements.stream().anyMatch(movement -> hasFields(
-                movement, "entry", 10, "Initial receipt"
+                movement, "entry", 10, 0, "Initial receipt"
         )));
         assertTrue(movements.stream().anyMatch(movement -> hasFields(
-                movement, "exit", 3, "Customer sale"
+                movement, "exit", 3, 10, "Customer sale"
         )));
         assertTrue(movements.stream().anyMatch(movement -> hasFields(
-                movement, "adjustment", 0, "Inventory count"
+                movement, "adjustment", 0, 7, "Inventory count"
         )));
         movements.forEach(movement -> {
             assertNotNull(movement.getId());
@@ -174,6 +174,7 @@ class StockMovementIT {
             assertEquals(1, rejectedExits);
             assertEquals(0, stockRepository.findById(stockId).orElseThrow().getQuantity());
             assertEquals(1, stockMovementRepository.count());
+            assertEquals(1, stockMovementRepository.findAll().get(0).getPreviousBalance());
         } finally {
             start.countDown();
             executor.shutdownNow();
@@ -262,16 +263,23 @@ class StockMovementIT {
 
     private void assertDatabaseRejectsMovement(String type, int quantity) {
         StockMovementEntity movement = new StockMovementEntity(
-                UUID.randomUUID(), companyId, productId, user.getId(), type, quantity,
+                UUID.randomUUID(), companyId, productId, user.getId(), type, quantity, 0,
                 "Validation", OffsetDateTime.now()
         );
 
         assertThrows(DataIntegrityViolationException.class, () -> stockMovementRepository.saveAndFlush(movement));
     }
 
-    private boolean hasFields(StockMovementEntity movement, String type, int quantity, String reason) {
+    private boolean hasFields(
+            StockMovementEntity movement,
+            String type,
+            int quantity,
+            int previousBalance,
+            String reason
+    ) {
         return type.equals(movement.getType())
                 && quantity == movement.getQuantity()
+                && previousBalance == movement.getPreviousBalance()
                 && reason.equals(movement.getReason());
     }
 
@@ -288,6 +296,7 @@ class StockMovementIT {
                 user.getId(),
                 type,
                 quantity,
+                0,
                 "Test movement",
                 createdAt
         );

@@ -58,6 +58,7 @@ public class CreateStockMovementUseCase {
             stockToUpdate = stockGateway.create(newStock);
         }
 
+        int previousBalance = stockToUpdate.getQuantity();
         stockToUpdate.calculateNewStock(request.type(), request.quantity());
 
         StockEntity entity = new StockEntity(
@@ -77,6 +78,7 @@ public class CreateStockMovementUseCase {
                 userId,
                 request.type(),
                 request.quantity(),
+                previousBalance,
                 request.reason(),
                 OffsetDateTime.now()
         );

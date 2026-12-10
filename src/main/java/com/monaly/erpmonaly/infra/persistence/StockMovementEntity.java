@@ -27,9 +27,11 @@ public class StockMovementEntity {
     @Column(nullable = false)
     private String type;
 
-
     @Column(nullable = false)
     private int quantity;
+
+    @Column(name = "previous_balance", nullable = false)
+    private int previousBalance;
 
     @Column(nullable = false)
     private String reason;
@@ -44,20 +46,23 @@ public class StockMovementEntity {
             UUID userId,
             String type,
             int quantity,
+            int previousBalance,
             String reason,
             OffsetDateTime createdAt
-    ){
+    ) {
         this.id = id;
         this.companyId = companyId;
         this.productId = productId;
         this.userId = userId;
         this.type = type;
         this.quantity = quantity;
+        this.previousBalance = previousBalance;
         this.reason = reason;
         this.createdAt = createdAt;
     }
 
-    protected StockMovementEntity(){}
+    protected StockMovementEntity() {
+    }
 
     public UUID getId() {
         return id;
@@ -81,6 +86,10 @@ public class StockMovementEntity {
 
     public int getQuantity() {
         return quantity;
+    }
+
+    public int getPreviousBalance() {
+        return previousBalance;
     }
 
     public String getReason() {
@@ -113,6 +122,10 @@ public class StockMovementEntity {
 
     public void setQuantity(int quantity) {
         this.quantity = quantity;
+    }
+
+    public void setPreviousBalance(int previousBalance) {
+        this.previousBalance = previousBalance;
     }
 
     public void setReason(String reason) {

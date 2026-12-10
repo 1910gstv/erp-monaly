@@ -12,6 +12,7 @@ public final class StockMovement {
     private final UUID userId;
     private String type;
     private int quantity;
+    private int previousBalance;
     private String reason;
     private OffsetDateTime createdAt;
 
@@ -19,7 +20,9 @@ public final class StockMovement {
             UUID id,
             UUID companyId,
             UUID productId, UUID userId, String type,
-            int quantity, String reason,
+            int quantity,
+            int previousBalance,
+            String reason,
             OffsetDateTime createdAt
     ) {
         this.id = id;
@@ -28,6 +31,7 @@ public final class StockMovement {
         this.userId = userId;
         this.type = type;
         this.quantity = quantity;
+        this.previousBalance = previousBalance;
         this.reason = reason;
         this.createdAt = createdAt;
     }
@@ -60,6 +64,10 @@ public final class StockMovement {
         return reason;
     }
 
+    public OffsetDateTime getCreatedAt() {
+        return createdAt;
+    }
+
     public void setId(UUID id) {
         this.id = id;
     }
@@ -82,6 +90,10 @@ public final class StockMovement {
 
     public void setCreatedAt(OffsetDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public int getPreviousBalance() {
+        return previousBalance;
     }
 
 }

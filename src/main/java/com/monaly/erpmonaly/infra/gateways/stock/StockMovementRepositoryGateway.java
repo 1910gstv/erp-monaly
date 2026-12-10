@@ -35,6 +35,7 @@ public class StockMovementRepositoryGateway implements StockMovementGateway {
                 request.userId(),
                 request.type(),
                 request.quantity(),
+                request.previousBalance(),
                 request.reason(),
                 request.createdAt()
         );
@@ -47,6 +48,7 @@ public class StockMovementRepositoryGateway implements StockMovementGateway {
             movementSaved.getUserId(),
             movementSaved.getType(),
             movementSaved.getQuantity(),
+            movementSaved.getPreviousBalance(),
             movementSaved.getReason(),
             movementSaved.getCreatedAt()
         );
@@ -66,6 +68,7 @@ public class StockMovementRepositoryGateway implements StockMovementGateway {
                 entity.getUserId(),
                 entity.getType(),
                 entity.getQuantity(),
+                entity.getPreviousBalance(),
                 entity.getReason(),
                 entity.getCreatedAt()
         ));
