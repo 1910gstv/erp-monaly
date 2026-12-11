@@ -34,6 +34,7 @@ public class StockRepositoryGateway implements StockGateway {
                 request.companyId(),
                 request.productId(),
                 request.quantity(),
+                request.minimumQuantity(),
                 request.createdAt(),
                 request.updatedAt(),
                 request.deletedAt()
@@ -45,6 +46,7 @@ public class StockRepositoryGateway implements StockGateway {
                 saved.getCompanyId(),
                 saved.getProductId(),
                 saved.getQuantity(),
+                saved.getMinimumQuantity(),
                 saved.getCreatedAt(),
                 saved.getUpdatedAt(),
                 saved.getDeletedAt()
@@ -59,6 +61,7 @@ public class StockRepositoryGateway implements StockGateway {
                         entity.getCompanyId(),
                         entity.getProductId(),
                         entity.getQuantity(),
+                        entity.getMinimumQuantity(),
                         entity.getCreatedAt(),
                         entity.getUpdatedAt(),
                         entity.getDeletedAt()
@@ -81,6 +84,7 @@ public class StockRepositoryGateway implements StockGateway {
                 saved.getCompanyId(),
                 saved.getProductId(),
                 saved.getQuantity(),
+                saved.getMinimumQuantity(),
                 saved.getCreatedAt(),
                 saved.getUpdatedAt(),
                 saved.getDeletedAt()

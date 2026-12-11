@@ -1,11 +1,13 @@
 package com.monaly.erpmonaly.application.usecases.stock;
 
+import com.monaly.erpmonaly.application.DTOs.stock.ListAllStockRequestDTO;
 import com.monaly.erpmonaly.application.DTOs.stock.ListProductByIdFilter;
 import com.monaly.erpmonaly.application.DTOs.stock.StockWithMovementResponseDTO;
 import com.monaly.erpmonaly.application.gateways.stock.StockGateway;
 import com.monaly.erpmonaly.application.gateways.stock.StockMovementGateway;
 import com.monaly.erpmonaly.domain.entities.stock.Stock;
 import com.monaly.erpmonaly.domain.entities.stock.StockMovement;
+import com.monaly.erpmonaly.domain.enums.StockLevelStatus;
 import com.monaly.erpmonaly.infra.persistence.UserEntity;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Page;
@@ -29,9 +31,9 @@ public class ListStockUseCase {
 
 
     // Listar todos os estoques da empresa - tabela stock
-    public Page<Stock> listAll(UserEntity userEntity,
-                               int page,
-                               int size
+    public Page<ListAllStockRequestDTO> listAll(UserEntity userEntity,
+                                                int page,
+                                                int size
     ) {
         UUID companyId = userEntity.getCompanyId();
 
@@ -40,11 +42,20 @@ public class ListStockUseCase {
                 Sort.Order.desc("id"))
         );
 
-        return stockGateway.findAllByCompanyId(companyId, pageable);
+        return stockGateway.findAllByCompanyId(companyId, pageable).map(stock -> new ListAllStockRequestDTO(
+                stock.getId(),
+                stock.getCompanyId(),
+                stock.getProductId(),
+                stock.getQuantity(),
+                StockLevelStatus.fromQuantity(stock.getQuantity(), stock.getMinimumQuantity()).getDescription(),
+                stock.getCreatedAt(),
+                stock.getUpdatedAt(),
+                stock.getDeletedAt()
+        ));
+
+
     }
 
-    // Listar estoque de um produto com - tabela stock + stock_movements
-    // Filtrar por período e tipo
     public StockWithMovementResponseDTO listByProductId(UserEntity userEntity, UUID productId, ListProductByIdFilter filters) {
         UUID companyId = userEntity.getCompanyId();
 
@@ -75,8 +86,11 @@ public class ListStockUseCase {
                 ))
                 .toList();
 
+        var stockLevelStatus = StockLevelStatus.fromQuantity(stock.getQuantity(), stock.getMinimumQuantity());
+
         return new StockWithMovementResponseDTO(
                 stock.getQuantity(),
+                stockLevelStatus.getDescription(),
                 movements
         );
     }

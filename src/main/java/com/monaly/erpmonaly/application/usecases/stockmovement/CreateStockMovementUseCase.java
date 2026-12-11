@@ -51,6 +51,7 @@ public class CreateStockMovementUseCase {
                     companyId,
                     request.productId(),
                     0,
+                    request.minimumQuantity(),
                     OffsetDateTime.now(),
                     OffsetDateTime.now(),
                     null
@@ -66,6 +67,7 @@ public class CreateStockMovementUseCase {
                 stockToUpdate.getCompanyId(),
                 stockToUpdate.getProductId(),
                 stockToUpdate.getQuantity(),
+                stockToUpdate.getMinimumQuantity(),
                 stockToUpdate.getCreatedAt(),
                 stockToUpdate.getUpdatedAt(),
                 stockToUpdate.getDeletedAt()

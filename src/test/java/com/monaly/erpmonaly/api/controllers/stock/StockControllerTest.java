@@ -80,6 +80,7 @@ class StockControllerTest {
 
         StockWithMovementResponseDTO response = new StockWithMovementResponseDTO(
                 5,
+                "Estoque no limite",
                 List.of(new StockWithMovementResponseDTO.MovementItem(
                         "adjustment", 5, 7, "Physical count", createdAt
                 ))
@@ -104,6 +105,7 @@ class StockControllerTest {
                         .param("size", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.balance").value(5))
+                .andExpect(jsonPath("$.stockLevelStatus").value("Estoque no limite"))
                 .andExpect(jsonPath("$.movements[0].type").value("adjustment"))
                 .andExpect(jsonPath("$.movements[0].quantity").value(5))
                 .andExpect(jsonPath("$.movements[0].previousBalance").value(7))

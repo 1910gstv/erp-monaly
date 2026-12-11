@@ -11,6 +11,8 @@ public record CreateStockMovementRequest(
         @NotNull
         @PositiveOrZero
         Integer quantity,
+        @PositiveOrZero
+        Integer minimumQuantity,
         @NotBlank
         String reason,
         @NotNull

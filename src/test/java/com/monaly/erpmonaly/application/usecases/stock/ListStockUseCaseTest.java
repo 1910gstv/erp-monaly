@@ -51,7 +51,7 @@ class ListStockUseCaseTest {
     @Test
     void listsOnlyAuthenticatedCompanyStockWithRequestedPagination() {
         OffsetDateTime now = OffsetDateTime.now();
-        Stock stock = new Stock(UUID.randomUUID(), companyId, productId, 5, now, now, null);
+        Stock stock = new Stock(UUID.randomUUID(), companyId, productId, 5, 5, now, now, null);
         when(stockGateway.findAllByCompanyId(eq(companyId), argThat(pageable ->
                 pageable.getPageNumber() == 1
                         && pageable.getPageSize() == 2
@@ -77,7 +77,7 @@ class ListStockUseCaseTest {
         OffsetDateTime initialDate = OffsetDateTime.parse("2026-01-01T00:00:00-03:00");
         OffsetDateTime finalDate = OffsetDateTime.parse("2026-01-31T23:59:59.999999999-03:00");
         Stock stock = new Stock(
-                UUID.randomUUID(), companyId, productId, 5, createdAt, createdAt, null
+                UUID.randomUUID(), companyId, productId, 5, 5, createdAt, createdAt, null
         );
         StockMovement adjustment = new StockMovement(
                 UUID.randomUUID(), companyId, productId, userId,
@@ -108,6 +108,7 @@ class ListStockUseCaseTest {
         var result = useCase.listByProductId(user, productId, filters);
 
         assertEquals(5, result.balance());
+        assertEquals("Estoque no limite", result.stockLevelStatus());
         assertEquals(1, result.movements().size());
         assertEquals("adjustment", result.movements().get(0).type());
         assertEquals(5, result.movements().get(0).quantity());

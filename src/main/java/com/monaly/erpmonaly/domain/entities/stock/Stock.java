@@ -9,15 +9,17 @@ public final class Stock {
     private UUID companyId;
     private final UUID productId;
     private int quantity;
+    private Integer minimumQuantity;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
     private OffsetDateTime deletedAt;
 
-    public Stock(UUID id, UUID companyId, UUID productId, int quantity, OffsetDateTime createdAt, OffsetDateTime updatedAt, OffsetDateTime deletedAt) {
+    public Stock(UUID id, UUID companyId, UUID productId, int quantity, Integer minimumQuantity, OffsetDateTime createdAt, OffsetDateTime updatedAt, OffsetDateTime deletedAt) {
         this.id = id;
         this.companyId = companyId;
         this.productId = productId;
         this.quantity = quantity;
+        this.minimumQuantity = minimumQuantity;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
         this.deletedAt = deletedAt;
@@ -51,6 +53,14 @@ public final class Stock {
         this.quantity = quantity;
     }
 
+    public Integer getMinimumQuantity() {
+        return minimumQuantity;
+    }
+
+    public void setMinimumQuantity(Integer minimumQuantity) {
+        this.minimumQuantity = minimumQuantity;
+    }
+
     public OffsetDateTime getCreatedAt() {
         return createdAt;
     }
@@ -75,7 +85,7 @@ public final class Stock {
         this.deletedAt = deletedAt;
     }
 
-    public void calculateNewStock(String type, int receivedQuantity){
+    public void calculateNewStock(String type, int receivedQuantity) {
         if (type == null) {
             throw new IllegalArgumentException("Tipo de movimentação é obrigatório");
         }
@@ -106,5 +116,7 @@ public final class Stock {
         }
 
         this.updatedAt = OffsetDateTime.now();
-    };
+    }
+
+    ;
 }

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -42,6 +43,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -71,6 +73,9 @@ class StockMovementIT {
 
     @Autowired
     private StockRepository stockRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Autowired
     private StockMovementRepository stockMovementRepository;
@@ -141,7 +146,7 @@ class StockMovementIT {
         OffsetDateTime now = OffsetDateTime.now();
         UUID stockId = UUID.randomUUID();
         stockRepository.saveAndFlush(new StockEntity(
-                stockId, companyId, productId, 1, now, now, null
+                stockId, companyId, productId, 1, 0, now, now, null
         ));
 
         CountDownLatch ready = new CountDownLatch(2);
@@ -241,7 +246,7 @@ class StockMovementIT {
     @Test
     void rollsBackBalanceWhenMovementCannotBePersisted() {
         CreateStockMovementRequest request = new CreateStockMovementRequest(
-                "entry", 5, null, productId
+                "entry", 5, 0, null, productId
         );
 
         assertThrows(
@@ -259,6 +264,34 @@ class StockMovementIT {
         assertDatabaseRejectsMovement("entry", 0);
         assertDatabaseRejectsMovement("exit", 0);
         assertDatabaseRejectsMovement("adjustment", -1);
+    }
+
+    @Test
+    void databaseAllowsMissingMinimumAndEntityPreservesIt() {
+        OffsetDateTime now = OffsetDateTime.now();
+        UUID stockId = UUID.randomUUID();
+        jdbcTemplate.update(
+                "INSERT INTO stock (id, company_id, product_id, quantity, minimum_quantity, created_at, updated_at) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                stockId, companyId, productId, 0, null, now, now
+        );
+
+        assertNull(
+                stockRepository.findByProductIdAndCompanyId(productId, companyId)
+                        .orElseThrow()
+                        .getMinimumQuantity()
+        );
+    }
+
+    @Test
+    void databaseRejectsNegativeMinimumQuantity() {
+        OffsetDateTime now = OffsetDateTime.now();
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update(
+                "INSERT INTO stock (id, company_id, product_id, quantity, minimum_quantity, created_at, updated_at) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                UUID.randomUUID(), companyId, productId, 0, -1, now, now
+        ));
     }
 
     private void assertDatabaseRejectsMovement(String type, int quantity) {
@@ -303,7 +336,7 @@ class StockMovementIT {
     }
 
     private CreateStockMovementRequest request(String type, int quantity, String reason) {
-        return new CreateStockMovementRequest(type, quantity, reason, productId);
+        return new CreateStockMovementRequest(type, quantity, 0, reason, productId);
     }
 
     private Future<?> submitConcurrentExit(

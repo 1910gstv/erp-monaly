@@ -23,6 +23,9 @@ public class StockEntity {
     @Column(nullable = false)
     private int quantity;
 
+    @Column(name = "minimum_quantity")
+    private Integer minimumQuantity;
+
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
 
@@ -32,17 +35,19 @@ public class StockEntity {
     @Column(name = "deleted_at", nullable = false)
     private OffsetDateTime deletedAt;
 
-    public StockEntity(UUID id, UUID companyId, UUID productId, int quantity, OffsetDateTime createdAt, OffsetDateTime updatedAt, OffsetDateTime deletedAt) {
+    public StockEntity(UUID id, UUID companyId, UUID productId, int quantity, Integer minimumQuantity, OffsetDateTime createdAt, OffsetDateTime updatedAt, OffsetDateTime deletedAt) {
         this.id = id;
         this.companyId = companyId;
         this.productId = productId;
         this.quantity = quantity;
+        this.minimumQuantity = minimumQuantity;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
         this.deletedAt = deletedAt;
     }
 
-    protected StockEntity(){}
+    protected StockEntity() {
+    }
 
     public UUID getId() {
         return id;
@@ -74,6 +79,14 @@ public class StockEntity {
 
     public void setQuantity(int quantity) {
         this.quantity = quantity;
+    }
+
+    public Integer getMinimumQuantity() {
+        return minimumQuantity;
+    }
+
+    public void SetMinimumQuantity(Integer minimumQuantity) {
+        this.minimumQuantity = minimumQuantity;
     }
 
     public OffsetDateTime getCreatedAt() {

@@ -35,6 +35,18 @@ class CreateStockMovementRequestValidationTest {
     }
 
     @Test
+    void acceptsMissingZeroAndPositiveMinimumQuantity() {
+        assertValid(request("entry", 1, null, "Purchase"));
+        assertValid(request("entry", 1, 0, "Purchase"));
+        assertValid(request("entry", 1, 5, "Purchase"));
+    }
+
+    @Test
+    void rejectsNegativeMinimumQuantity() {
+        assertHasViolation(request("entry", 1, -1, "Purchase"), "minimumQuantity");
+    }
+
+    @Test
     void rejectsMissingOrUnsupportedType() {
         assertHasViolation(request(null, 1, "Reason"), "type");
         assertHasViolation(request("unknown", 1, "Reason"), "type");
@@ -49,13 +61,22 @@ class CreateStockMovementRequestValidationTest {
 
     @Test
     void rejectsMissingQuantityReasonAndProduct() {
-        assertHasViolation(new CreateStockMovementRequest("entry", null, "Reason", UUID.randomUUID()), "quantity");
+        assertHasViolation(new CreateStockMovementRequest("entry", null, null, "Reason", UUID.randomUUID()), "quantity");
         assertHasViolation(request("entry", 1, " "), "reason");
-        assertHasViolation(new CreateStockMovementRequest("entry", 1, "Reason", null), "productId");
+        assertHasViolation(new CreateStockMovementRequest("entry", 1, null, "Reason", null), "productId");
     }
 
     private static CreateStockMovementRequest request(String type, Integer quantity, String reason) {
-        return new CreateStockMovementRequest(type, quantity, reason, UUID.randomUUID());
+        return request(type, quantity, null, reason);
+    }
+
+    private static CreateStockMovementRequest request(
+            String type,
+            Integer quantity,
+            Integer minimumQuantity,
+            String reason
+    ) {
+        return new CreateStockMovementRequest(type, quantity, minimumQuantity, reason, UUID.randomUUID());
     }
 
     private static void assertValid(CreateStockMovementRequest request) {

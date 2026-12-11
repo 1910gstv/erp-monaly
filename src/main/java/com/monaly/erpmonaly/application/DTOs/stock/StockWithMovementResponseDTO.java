@@ -5,6 +5,7 @@ import java.util.List;
 
 public record StockWithMovementResponseDTO(
         int balance,
+        String stockLevelStatus,
         List<MovementItem> movements
 ) {
     public StockWithMovementResponseDTO {

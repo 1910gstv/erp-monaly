@@ -7,6 +7,7 @@ public record CreateStockDTO(
         UUID companyId,
         UUID productId,
         int quantity,
+        Integer minimumQuantity,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt,
         OffsetDateTime deletedAt

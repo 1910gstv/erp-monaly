@@ -24,6 +24,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -63,8 +64,9 @@ class CreateStockMovementUseCaseTest {
             assertEquals(companyId, request.companyId());
             assertEquals(productId, request.productId());
             assertEquals(0, request.quantity());
+            assertEquals(4, request.minimumQuantity());
             return new Stock(stockId, request.companyId(), request.productId(), request.quantity(),
-                    createdAt, createdAt, null);
+                    request.minimumQuantity(), createdAt, createdAt, null);
         });
         when(stockMovementGateway.create(any(CreateStockMovementDTO.class))).thenAnswer(invocation -> {
             CreateStockMovementDTO request = invocation.getArgument(0);
@@ -73,7 +75,7 @@ class CreateStockMovementUseCaseTest {
                     request.createdAt());
         });
 
-        StockMovement result = useCase.create(request("entry", 6, "Initial receipt"), user);
+        StockMovement result = useCase.create(request("entry", 6, 4, "Initial receipt"), user);
 
         assertEquals(companyId, result.getCompanyId());
         assertEquals(productId, result.getProductId());
@@ -89,9 +91,24 @@ class CreateStockMovementUseCaseTest {
     }
 
     @Test
+    void createsStockWhenMinimumQuantityIsNotConfigured() {
+        OffsetDateTime createdAt = OffsetDateTime.parse("2026-01-01T00:00:00Z");
+        when(stockGateway.findByIdAndCompanyId(productId, companyId)).thenReturn(Optional.empty());
+        when(stockGateway.create(any(CreateStockDTO.class))).thenAnswer(invocation -> {
+            CreateStockDTO request = invocation.getArgument(0);
+            return new Stock(
+                    UUID.randomUUID(), request.companyId(), request.productId(), request.quantity(),
+                    request.minimumQuantity(), createdAt, createdAt, null
+            );
+        });
+
+        assertDoesNotThrow(() -> useCase.create(request("entry", 1, null, "First receipt"), user));
+    }
+
+    @Test
     void increasesExistingBalanceWhenEmployeeRegistersEntry() throws Exception {
         OffsetDateTime now = OffsetDateTime.now();
-        Stock existingStock = new Stock(UUID.randomUUID(), companyId, productId, 9, now, now, null);
+        Stock existingStock = new Stock(UUID.randomUUID(), companyId, productId, 9, 0, now, now, null);
         when(stockGateway.findByIdAndCompanyId(productId, companyId)).thenReturn(Optional.of(existingStock));
 
         useCase.create(request("entry", 6, "Purchase"), user);
@@ -115,7 +132,7 @@ class CreateStockMovementUseCaseTest {
     @Test
     void updatesExistingBalanceAndAppendsMovement() throws Exception {
         OffsetDateTime now = OffsetDateTime.now();
-        Stock existingStock = new Stock(UUID.randomUUID(), companyId, productId, 9, now, now, null);
+        Stock existingStock = new Stock(UUID.randomUUID(), companyId, productId, 9, 0, now, now, null);
         when(stockGateway.findByIdAndCompanyId(productId, companyId)).thenReturn(Optional.of(existingStock));
 
         useCase.create(request("exit", 4, "Damaged goods"), user);
@@ -140,7 +157,7 @@ class CreateStockMovementUseCaseTest {
     @Test
     void recordsBalanceBeforeAdjustment() throws Exception {
         OffsetDateTime now = OffsetDateTime.now();
-        Stock existingStock = new Stock(UUID.randomUUID(), companyId, productId, 9, now, now, null);
+        Stock existingStock = new Stock(UUID.randomUUID(), companyId, productId, 9, 0, now, now, null);
         when(stockGateway.findByIdAndCompanyId(productId, companyId)).thenReturn(Optional.of(existingStock));
 
         useCase.create(request("adjustment", 4, "Inventory count"), user);
@@ -174,7 +191,7 @@ class CreateStockMovementUseCaseTest {
     void rejectsExitBeyondBalanceWithoutUpdatingStockOrRecordingMovement() {
         OffsetDateTime now = OffsetDateTime.now();
         when(stockGateway.findByIdAndCompanyId(productId, companyId))
-                .thenReturn(Optional.of(new Stock(UUID.randomUUID(), companyId, productId, 2, now, now, null)));
+                .thenReturn(Optional.of(new Stock(UUID.randomUUID(), companyId, productId, 2, 0, now, now, null)));
 
         assertThrows(IllegalStateException.class, () -> useCase.create(request("exit", 3, "Sale"), user));
 
@@ -193,7 +210,16 @@ class CreateStockMovementUseCaseTest {
     }
 
     private CreateStockMovementRequest request(String type, int quantity, String reason) {
-        return new CreateStockMovementRequest(type, quantity, reason, productId);
+        return request(type, quantity, 0, reason);
+    }
+
+    private CreateStockMovementRequest request(
+            String type,
+            int quantity,
+            Integer minimumQuantity,
+            String reason
+    ) {
+        return new CreateStockMovementRequest(type, quantity, minimumQuantity, reason, productId);
     }
 
     private Product product() {

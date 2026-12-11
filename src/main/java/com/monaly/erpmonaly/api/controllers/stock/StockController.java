@@ -1,5 +1,6 @@
 package com.monaly.erpmonaly.api.controllers.stock;
 
+import com.monaly.erpmonaly.application.DTOs.stock.ListAllStockRequestDTO;
 import com.monaly.erpmonaly.application.DTOs.stock.ListProductByIdFilter;
 import com.monaly.erpmonaly.application.DTOs.stock.StockWithMovementResponseDTO;
 import com.monaly.erpmonaly.application.usecases.stock.ListStockUseCase;
@@ -26,7 +27,7 @@ public class StockController {
     }
 
     @GetMapping("/list")
-    public Page<Stock> listByCompanyId(
+    public Page<ListAllStockRequestDTO> listByCompanyId(
             @AuthenticationPrincipal UserEntity userEntity,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size

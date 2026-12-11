@@ -95,6 +95,9 @@ class StockTest {
     }
 
     private Stock stock(int quantity) {
-        return new Stock(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), quantity, CREATED_AT, CREATED_AT, null);
+        return new Stock(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), quantity, 0,
+                CREATED_AT, CREATED_AT, null
+        );
     }
 }
