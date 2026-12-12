@@ -1,5 +1,6 @@
 package com.monaly.erpmonaly.application.usecases.stock;
 
+import com.monaly.erpmonaly.application.DTOs.stock.ListAllStockRequestDTO;
 import com.monaly.erpmonaly.application.DTOs.stock.ListProductByIdFilter;
 import com.monaly.erpmonaly.application.gateways.stock.StockGateway;
 import com.monaly.erpmonaly.application.gateways.stock.StockMovementGateway;
@@ -61,11 +62,14 @@ class ListStockUseCaseTest {
                 ))
         ))).thenReturn(new PageImpl<>(List.of(stock), PageRequest.of(1, 2), 3));
 
-        Page<Stock> result = useCase.listAll(user, 1, 2);
+        Page<ListAllStockRequestDTO> result = useCase.listAll(user, 1, 2);
 
         assertEquals(3, result.getTotalElements());
         assertEquals(1, result.getNumber());
-        assertEquals(companyId, result.getContent().get(0).getCompanyId());
+        assertEquals(companyId, result.getContent().get(0).companyId());
+        assertEquals(productId, result.getContent().get(0).productId());
+        assertEquals(5, result.getContent().get(0).quantity());
+        assertEquals("Estoque no limite", result.getContent().get(0).stockLevelStatus());
         verify(stockGateway).findAllByCompanyId(eq(companyId), argThat(pageable ->
                 pageable.getPageNumber() == 1 && pageable.getPageSize() == 2
         ));
