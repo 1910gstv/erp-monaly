@@ -2,9 +2,9 @@ package com.monaly.erpmonaly.domain.entities.clients;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import org.hibernate.validator.constraints.br.CPF;
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 public record Client(
@@ -18,7 +18,10 @@ public record Client(
         String email,
         @CPF
         String document,
-        String phone
+        String phone,
+        OffsetDateTime createdAt,
+        OffsetDateTime updatedAt,
+        OffsetDateTime deletedAt
 ) {
 
     public Client(UUID id,
@@ -27,7 +30,11 @@ public record Client(
                   String lastname,
                   String email,
                   String document,
-                  String phone) {
+                  String phone,
+                  OffsetDateTime createdAt,
+                  OffsetDateTime updatedAt,
+                  OffsetDateTime deletedAt
+                  ) {
         this.id = id;
         this.companyId = companyId;
         this.name = name;
@@ -35,6 +42,9 @@ public record Client(
         this.email = email;
         this.document = document;
         this.phone = phone;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+        this.deletedAt = deletedAt;
     }
 
     public UUID getId() {

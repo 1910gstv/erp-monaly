@@ -1,10 +1,17 @@
 package com.monaly.erpmonaly.application.gateways.clients;
 
+import com.monaly.erpmonaly.application.DTOs.clients.CreateClientRequest;
 import com.monaly.erpmonaly.domain.entities.clients.Client;
 import org.springframework.data.domain.Page;
 
+import java.util.UUID;
+
 public interface ClientGateway {
-    Client create();
-    Page<Client> listAll();
-    Client listByIdOrDocument();
+    Client create(CreateClientRequest request, UUID companyId);
+
+    Page<Client> listAllByCompanyId(UUID companyId);
+
+    Client findByIdAndCompanyId(UUID id, UUID companyId);
+
+    Client findByDocumentAndCompanyId(String document, UUID companyId);
 }
