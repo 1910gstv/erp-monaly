@@ -6,10 +6,12 @@ import com.monaly.erpmonaly.domain.entities.clients.Client;
 import com.monaly.erpmonaly.infra.persistence.ClientEntity;
 import com.monaly.erpmonaly.infra.persistence.ClientRepository;
 import org.springframework.data.domain.Page;
+import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+@Repository
 public class ClientRepositoryGateway implements ClientGateway {
 
     private final ClientRepository clientRepository;

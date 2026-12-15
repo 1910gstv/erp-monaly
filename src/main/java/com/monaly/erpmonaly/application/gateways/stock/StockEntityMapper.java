@@ -10,6 +10,7 @@ public class StockEntityMapper {
                 entity.getCompanyId(),
                 entity.getProductId(),
                 entity.getQuantity(),
+                entity.getMinimumQuantity(),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt(),
                 entity.getDeletedAt()
