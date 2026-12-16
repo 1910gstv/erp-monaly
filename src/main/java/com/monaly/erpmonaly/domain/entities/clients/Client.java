@@ -14,10 +14,10 @@ public record Client(
         @NotBlank(message = "O campo nome é obrigatório")
         String name,
         String lastname,
-        @Email
-        String email,
         @CPF
         String document,
+        @Email
+        String email,
         String phone,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt,
@@ -28,8 +28,8 @@ public record Client(
                   UUID companyId,
                   String name,
                   String lastname,
-                  String email,
                   String document,
+                  String email,
                   String phone,
                   OffsetDateTime createdAt,
                   OffsetDateTime updatedAt,
@@ -39,8 +39,8 @@ public record Client(
         this.companyId = companyId;
         this.name = name;
         this.lastname = lastname;
-        this.email = email;
         this.document = document;
+        this.email = email;
         this.phone = phone;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;

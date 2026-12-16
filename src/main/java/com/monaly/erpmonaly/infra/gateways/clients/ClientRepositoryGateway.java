@@ -43,7 +43,10 @@ public class ClientRepositoryGateway implements ClientGateway {
                 null
         );
 
+        System.out.println("Print 1: " + entity);
+
         ClientEntity clientSaved = clientRepository.save(entity);
+        System.out.println("Print 2: " + clientSaved);
 
         return clientEntityMapper.toDomain(clientSaved);
     }
