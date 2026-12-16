@@ -10,7 +10,7 @@ import java.util.UUID;
 
 public interface ClientRepository extends JpaRepository<ClientEntity, UUID> {
     @Query("""
-            select c
+            select  c
             from ClientEntity c
             where c.companyId = :companyId
               and c.deletedAt is null

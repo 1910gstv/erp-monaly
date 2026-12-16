@@ -35,6 +35,6 @@ public class ClientController {
             @RequestParam(required = false) String name,
             @RequestParam(required = false) String document
     ) throws Exception{
-        return listClientUseCase.listAll();
+        return listClientUseCase.listAll(userEntity, page, size, name, document);
     }
 }
