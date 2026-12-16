@@ -1,11 +1,14 @@
 package com.monaly.erpmonaly.infra.gateways.clients;
 
 import com.monaly.erpmonaly.application.DTOs.clients.CreateClientRequest;
+import com.monaly.erpmonaly.application.gateways.clients.ClientEntityMapper;
 import com.monaly.erpmonaly.application.gateways.clients.ClientGateway;
+import com.monaly.erpmonaly.application.gateways.products.ProductEntityMapper;
 import com.monaly.erpmonaly.domain.entities.clients.Client;
 import com.monaly.erpmonaly.infra.persistence.ClientEntity;
 import com.monaly.erpmonaly.infra.persistence.ClientRepository;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
@@ -15,9 +18,11 @@ import java.util.UUID;
 public class ClientRepositoryGateway implements ClientGateway {
 
     private final ClientRepository clientRepository;
+    private final ClientEntityMapper clientEntityMapper;
 
-    public ClientRepositoryGateway(ClientRepository clientRepository) {
+    public ClientRepositoryGateway(ClientRepository clientRepository, ClientEntityMapper clientEntityMapper) {
         this.clientRepository = clientRepository;
+        this.clientEntityMapper = clientEntityMapper;
     }
 
     @Override
@@ -40,23 +45,12 @@ public class ClientRepositoryGateway implements ClientGateway {
 
         ClientEntity clientSaved = clientRepository.save(entity);
 
-        return new Client(
-                clientSaved.getId(),
-                clientSaved.getCompanyId(),
-                clientSaved.getName(),
-                clientSaved.getLastname(),
-                clientSaved.getEmail(),
-                clientSaved.getDocument(),
-                clientSaved.getPhone(),
-                clientSaved.getCreatedAt(),
-                clientSaved.getUpdatedAt(),
-                clientSaved.getDeletedAt()
-        );
+        return clientEntityMapper.toDomain(clientSaved);
     }
 
     @Override
-    public Page<Client> listAllByCompanyId(UUID companyId) {
-        return null;
+    public Page<Client> listAllByCompanyId(UUID companyId, String name, String document, Pageable pageable) {
+        return clientRepository.findAllByCompanyId(companyId, name, document, pageable).map(clientEntityMapper::toDomain);
     }
 
     @Override
